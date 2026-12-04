@@ -54,6 +54,16 @@ label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}.row{displa
 .mem{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:14px;box-shadow:var(--sh)}
 .av{width:46px;height:46px;border-radius:50%;background:var(--pr);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
 .note{background:var(--card);border:1px dashed var(--ac);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--mu);margin-bottom:14px}
+.dh{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.dh h2{margin:0 auto 0 0;color:var(--pr)}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+.k{background:var(--card);border-radius:18px;padding:16px;box-shadow:var(--sh);position:relative;overflow:hidden}.k:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c,var(--pr))}
+.k small{color:var(--mu);font-size:13px}.k b{display:block;font-size:30px;line-height:1.2}.k span{font-size:12px;color:var(--mu)}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+.pn{background:var(--card);border-radius:18px;padding:18px;box-shadow:var(--sh)}.pn h3{margin:0 0 12px;font-size:16px;color:var(--pr)}
+.hb{display:grid;grid-template-columns:130px 1fr 28px;gap:8px;align-items:center;font-size:13px;margin-bottom:8px}
+.hb i{display:block;height:12px;border-radius:99px;background:var(--bd);overflow:hidden}.hb i u{display:block;height:100%;border-radius:99px}
+.lg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}.lg u{width:10px;height:10px;border-radius:3px;display:inline-block}
+.li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px;cursor:pointer}.li:last-child{border:0}
 footer{text-align:center;color:var(--mu);font-size:13px;padding:24px 14px;border-top:1px solid var(--bd)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--pr2);color:#fff;padding:10px 18px;border-radius:999px;display:none;z-index:99}
 </style>
@@ -61,7 +71,7 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:24px 14px;border
 <body>
 <header>
  <div class="logo"><i>☯</i><div>CLB Y Dược Phương Đông<small>& Chăm Sóc Sức Khoẻ</small></div></div>
- <nav><button data-t="sp" class="on">Sản phẩm</button><button data-t="hv">Hội viên</button><button data-t="gt">Giới thiệu</button><button data-t="ad" id="adBtn" style="display:none">⚙ Quản trị</button></nav>
+ <nav><button data-t="sp" class="on">Sản phẩm</button><button data-t="dsh">📊 Dashboard</button><button data-t="hv">Hội viên</button><button data-t="gt">Giới thiệu</button><button data-t="ad" id="adBtn" style="display:none">⚙ Quản trị</button></nav>
  <button class="btn s" id="meBtn">Đăng nhập / Đăng ký</button><button class="btn s g" id="lo" style="display:none">Thoát</button>
 </header>
 
@@ -79,6 +89,7 @@ footer{text-align:center;color:var(--mu);font-size:13px;padding:24px 14px;border
   <div class="grid" id="grid"><div class="empty">Đang tải dữ liệu...</div></div>
  </section>
  <section class="sec" id="hv"><div class="grid" id="mg"></div></section>
+ <section class="sec" id="dsh"></section>
  <section class="sec" id="ad"></section>
  <section class="sec" id="gt">
   <h2 style="color:var(--pr)">Về CLB</h2>
@@ -136,7 +147,7 @@ function render(){
  document.querySelectorAll(".card").forEach(c=>c.onclick=()=>detail(c.dataset.id));
  $("#mg").innerHTML=mem.length?mem.map(m=>`<div class="mem"><div class="av">${esc((m.name||"?").trim().split(/\s+/).pop()[0]||"?").toUpperCase()}</div><div><b>${esc(m.name)}</b><div class="by">${esc(m.title||"Hội viên")}${m.org?" · "+esc(m.org):""}</div><div class="by">${products.filter(p=>p.owner===m.id).length} sản phẩm</div></div></div>`).join(""):`<div class="empty">Chưa có hội viên đăng ký.</div>`;
  $("#s1").textContent=products.length;$("#s2").textContent=mem.length;$("#s3").textContent=CATS.length;
- const me=members[uid];$("#meBtn").textContent=uid?(admin?"🔑 Admin":"👤 "+(me?.name||"Hội viên")):"Đăng nhập / Đăng ký";$("#lo").style.display=uid?"":"none";$("#adBtn").style.display=admin?"":"none";if(admin)renderAd();
+ const me=members[uid];$("#meBtn").textContent=uid?(admin?"🔑 Admin":"👤 "+(me?.name||"Hội viên")):"Đăng nhập / Đăng ký";$("#lo").style.display=uid?"":"none";$("#adBtn").style.display=admin?"":"none";if(admin)renderAd();renderDash();
 }
 function detail(id){
  const p=products.find(x=>x.id===id);if(!p)return;
@@ -235,6 +246,45 @@ $("#ad").onclick=async e=>{
 $("#ad").onchange=async e=>{
  if(e.target.id!=="im")return;const f=e.target.files[0];if(!f)return;
  try{const j=JSON.parse(await f.text());for(const m of j.members||[]){const{id,...r}=m;await db.collection("members").doc(id).set(r)}for(const p of j.products||[]){const{id,...r}=p;await db.collection("products").doc(id).set(r)}toast("Đã nhập sao lưu")}catch(err){toast("File sao lưu không hợp lệ")}
+};
+const PAL=["#1f6f4a","#c9962b","#3b82a6","#b3402f","#7a5fb0","#4cc08a","#d27b3d","#8a9a90"];
+let per="all";
+function renderDash(){
+ const now=Date.now(),D=864e5,lim=per==="all"?0:now-per*D;
+ const ps=products.filter(p=>(p.ts||0)>=lim),ms=mem.filter(m=>(m.ts||0)>=lim);
+ const wk=products.filter(p=>(p.ts||0)>=now-7*D).length,img=ps.filter(p=>p.img).length;
+ const cc=CATS.map((c,i)=>({c,i,n:ps.filter(p=>p.cat===c).length}));
+ const mx=Math.max(1,...cc.map(x=>x.n)),tot=ps.length;
+ const mo=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mo.push({k:d.getFullYear()+"-"+d.getMonth(),l:"T"+(d.getMonth()+1),n:0,m:0})}
+ products.forEach(p=>{const d=new Date(p.ts||0),x=mo.find(o=>o.k===d.getFullYear()+"-"+d.getMonth());if(x)x.n++});
+ mem.forEach(p=>{const d=new Date(p.ts||0),x=mo.find(o=>o.k===d.getFullYear()+"-"+d.getMonth());if(x)x.m++});
+ const mm=Math.max(1,...mo.map(o=>Math.max(o.n,o.m)));
+ const top=mem.map(m=>({m,n:ps.filter(p=>p.owner===m.id).length})).sort((a,b)=>b.n-a.n).slice(0,5);
+ const tm=Math.max(1,...top.map(t=>t.n));
+ let off=0;const C=251.33;
+ const arcs=tot?cc.filter(x=>x.n).map(x=>{const l=x.n/tot*C,a=`<circle r="40" cx="60" cy="60" fill="none" stroke="${PAL[x.i]}" stroke-width="20" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=l;return a}).join(""):"";
+ const bars=mo.map((o,i)=>{const h1=o.n/mm*90,h2=o.m/mm*90,x=i*50+8;return `<rect x="${x}" y="${110-h1}" width="16" height="${h1}" rx="3" fill="${PAL[0]}"/><rect x="${x+18}" y="${110-h2}" width="16" height="${h2}" rx="3" fill="${PAL[1]}"/><text x="${x+17}" y="128" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">${o.l}</text>${o.n?`<text x="${x+8}" y="${106-h1}" text-anchor="middle" font-size="10" fill="currentColor">${o.n}</text>`:""}${o.m?`<text x="${x+26}" y="${106-h2}" text-anchor="middle" font-size="10" fill="currentColor">${o.m}</text>`:""}`}).join("");
+ const recent=[...ps].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5);
+ const fd=t=>t?new Date(t).toLocaleDateString("vi-VN"):"";
+ const chip=(v,l)=>`<button class="chip ${per===v?"on":""}" data-per="${v}">${l}</button>`;
+ $("#dsh").innerHTML=`<div class="dh"><h2>📊 Dashboard</h2>${chip(7,"7 ngày")}${chip(30,"30 ngày")}${chip("all","Tất cả")}<button class="btn s" id="csv">⬇ Xuất CSV</button></div>
+ <div class="kp"><div class="k"><small>Sản phẩm</small><b>${tot}</b><span>${wk} mới trong 7 ngày</span></div><div class="k" style="--c:var(--ac)"><small>Hội viên</small><b>${mem.length}</b><span>${ms.length} đăng ký trong kỳ</span></div><div class="k" style="--c:#3b82a6"><small>Nhóm đang có sản phẩm</small><b>${cc.filter(x=>x.n).length}/${CATS.length}</b><span>Nhóm nhiều nhất: ${esc(tot?cc.slice().sort((a,b)=>b.n-a.n)[0].c:"—")}</span></div><div class="k" style="--c:#7a5fb0"><small>Có hình ảnh</small><b>${tot?Math.round(img/tot*100):0}%</b><span>${img}/${tot} sản phẩm</span></div><div class="k" style="--c:#b3402f"><small>Hội viên có sản phẩm</small><b>${new Set(ps.map(p=>p.owner)).size}</b><span>TB ${mem.length?(tot/mem.length).toFixed(1):0} SP/hội viên</span></div></div>
+ <div class="dg">
+ <div class="pn"><h3>Sản phẩm theo nhóm</h3>${cc.map(x=>`<div class="hb"><span>${esc(x.c)}</span><i><u style="width:${x.n/mx*100}%;background:${PAL[x.i]}"></u></i><b>${x.n}</b></div>`).join("")}</div>
+ <div class="pn"><h3>Tỷ trọng theo nhóm</h3>${tot?`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 120 120" width="150" height="150">${arcs}<text x="60" y="58" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">${tot}</text><text x="60" y="72" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">sản phẩm</text></svg><div style="display:grid;gap:4px">${cc.filter(x=>x.n).map(x=>`<div class="lg"><u style="background:${PAL[x.i]}"></u>${esc(x.c)} · ${Math.round(x.n/tot*100)}%</div>`).join("")}</div></div>`:'<div class="by">Chưa có dữ liệu.</div>'}</div>
+ <div class="pn"><h3>Xu hướng 6 tháng</h3><svg viewBox="0 0 300 135" width="100%" style="color:var(--tx)">${bars}</svg><div style="display:flex;gap:14px"><div class="lg"><u style="background:${PAL[0]}"></u>Sản phẩm</div><div class="lg"><u style="background:${PAL[1]}"></u>Hội viên mới</div></div></div>
+ <div class="pn"><h3>Top hội viên tích cực</h3>${top.length?top.map((t,i)=>`<div class="hb"><span>${i+1}. ${esc(t.m.name)}</span><i><u style="width:${t.n/tm*100}%;background:${PAL[i]}"></u></i><b>${t.n}</b></div>`).join(""):'<div class="by">Chưa có hội viên.</div>'}</div>
+ <div class="pn"><h3>Sản phẩm mới nhất</h3>${recent.map(p=>`<div class="li" data-op="${esc(p.id)}"><span><b>${esc(p.name)}</b><br><span class="by">${esc(p.cat)} · ${esc(p.ownerName||"")}</span></span><span class="by">${fd(p.ts)}</span></div>`).join("")||'<div class="by">Chưa có dữ liệu.</div>'}</div>
+ <div class="pn"><h3>Hội viên mới</h3>${[...mem].sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5).map(m=>`<div class="li"><span><b>${esc(m.name)}</b><br><span class="by">${esc(m.title||"Hội viên")}${m.org?" · "+esc(m.org):""}</span></span><span class="by">${fd(m.ts)}</span></div>`).join("")||'<div class="by">Chưa có hội viên.</div>'}</div>
+ </div>`;
+}
+$("#dsh").onclick=e=>{
+ const t=e.target.closest("[data-per],[data-op],#csv");if(!t)return;
+ if(t.dataset.per){per=t.dataset.per==="all"?"all":+t.dataset.per;return renderDash()}
+ if(t.dataset.op)return detail(t.dataset.op);
+ const q=v=>'"'+String(v??"").replace(/"/g,'""').replace(/\n/g," ")+'"';
+ const rows=[["Tên","Nhóm","Giá","Mô tả","Hội viên","SĐT","Ngày đăng"],...products.map(p=>[p.name,p.cat,p.price,p.desc,p.ownerName,p.phone,p.ts?new Date(p.ts).toLocaleDateString("vi-VN"):""])];
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));a.download="san-pham-clb.csv";a.click();
 };
 init();
 </script>
